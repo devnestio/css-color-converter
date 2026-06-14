@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSS Color Converter – HEX, RGB, HSL, HSV, CMYK &amp; WCAG Contrast</title>
+<meta name="description" content="Convert colors between HEX, RGB, HSL, HSV, and CMYK instantly. Includes WCAG 2.1 AA/AAA contrast checker, complementary/triadic/tetradic palette generator, and CSS named color lookup. Runs entirely in your browser.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://css-color-converter.pages.dev/">
+<meta property="og:title" content="CSS Color Converter – HEX, RGB, HSL, HSV, CMYK &amp; WCAG Contrast">
+<meta property="og:description" content="Convert colors between HEX, RGB, HSL, HSV, and CMYK instantly. Includes WCAG 2.1 AA/AAA contrast checker, complementary/triadic/tetradic palette generator, and CSS named color lookup. Runs entirely in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://css-color-converter.pages.dev/">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<style>
+:root {
+  --bg: #0f1117;
+  --bg2: #1a1d27;
+  --bg3: #252836;
+  --border: #2e3248;
+  --accent: #8b5cf6;
+  --accent-dim: #6d46d4;
+  --text: #e2e8f0;
+  --text-dim: #94a3b8;
+  --red: #f87171;
+  --green: #4ade80;
+  --mono: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+/* Privacy Banner */
+#privacy-banner {
+  background: #1e2235;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+#privacy-banner span { display: flex; align-items: center; gap: 6px; }
+#banner-close {
+  background: none; border: none; color: var(--text-dim); cursor: pointer;
+  font-size: 16px; line-height: 1; padding: 0 4px;
+}
+#banner-close:hover { color: var(--text); }
+
+/* Header */
+header {
+  padding: 24px 20px 16px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+header h1 { font-size: clamp(20px, 4vw, 28px); font-weight: 700; color: var(--text); }
+header p { color: var(--text-dim); font-size: 14px; margin-top: 6px; }
+
+/* Main layout */
+.container { max-width: 900px; margin: 0 auto; padding: 20px 16px 40px; }
+
+/* Card */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card h2 { font-size: 14px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 16px; }
+
+/* Color Picker + Preview */
+.picker-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 500px) { .picker-row { grid-template-columns: 1fr; } }
+
+.picker-section label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+
+#color-picker-input {
+  width: 64px; height: 64px;
+  border: none; padding: 0; cursor: pointer;
+  border-radius: 8px; background: none;
+  display: block;
+}
+
+#named-color-input {
+  width: 100%; margin-top: 12px;
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); border-radius: 6px; padding: 8px 12px;
+  font-size: 14px; font-family: var(--sans);
+}
+#named-color-input:focus { outline: none; border-color: var(--accent); }
+#named-color-error { color: var(--red); font-size: 12px; margin-top: 4px; min-height: 16px; }
+
+.preview-section { display: flex; flex-direction: column; gap: 8px; }
+#color-preview {
+  flex: 1; min-height: 80px; border-radius: 8px;
+  background: #8b5cf6;
+  border: 1px solid var(--border);
+}
+#named-color-label {
+  font-size: 13px; color: var(--text-dim); font-family: var(--mono);
+  min-height: 18px;
+}
+
+/* Color Values */
+.value-row {
+  display: grid;
+  grid-template-columns: 60px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.value-row:last-child { border-bottom: none; }
+.value-label { font-size: 12px; color: var(--text-dim); font-weight: 600; }
+.value-input {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); border-radius: 6px; padding: 7px 10px;
+  font-size: 13px; font-family: var(--mono); width: 100%;
+}
+.value-input:focus { outline: none; border-color: var(--accent); }
+.value-input.error { border-color: var(--red); }
+.field-error { color: var(--red); font-size: 11px; grid-column: 2; margin-top: -4px; }
+.copy-btn {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text-dim); border-radius: 6px;
+  padding: 6px 12px; font-size: 12px; cursor: pointer;
+  white-space: nowrap; transition: all .15s;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+/* HSV / CMYK sub-inputs */
+.multi-input { display: flex; gap: 4px; }
+.multi-input input {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); border-radius: 6px; padding: 7px 6px;
+  font-size: 12px; font-family: var(--mono); width: 60px; text-align: center;
+}
+.multi-input input:focus { outline: none; border-color: var(--accent); }
+.multi-input label { font-size: 10px; color: var(--text-dim); display: block; text-align: center; margin-top: 2px; }
+.multi-input-group { display: flex; gap: 4px; align-items: flex-start; }
+.sub-input-wrap { display: flex; flex-direction: column; }
+
+/* WCAG */
+.wcag-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+@media (max-width: 500px) { .wcag-grid { grid-template-columns: 1fr; } }
+.wcag-picker-block label { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 6px; }
+.wcag-picker-wrap { display: flex; align-items: center; gap: 10px; }
+.wcag-color-dot { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border); flex-shrink: 0; }
+.wcag-picker-wrap input[type="color"] { width: 36px; height: 36px; border: none; padding: 0; cursor: pointer; border-radius: 6px; background: none; }
+.wcag-hex { font-family: var(--mono); font-size: 13px; color: var(--text); }
+
+#contrast-ratio-display {
+  font-size: 36px; font-weight: 700; font-family: var(--mono);
+  color: var(--accent); margin-bottom: 12px;
+}
+.wcag-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  border: 1px solid transparent;
+}
+.badge.pass { background: rgba(74,222,128,.12); border-color: var(--green); color: var(--green); }
+.badge.fail { background: rgba(248,113,113,.12); border-color: var(--red); color: var(--red); }
+
+/* Palettes */
+.palette-row { margin-bottom: 14px; }
+.palette-row:last-child { margin-bottom: 0; }
+.palette-label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; font-weight: 600; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.swatch {
+  width: 52px; height: 52px; border-radius: 8px;
+  border: 1px solid var(--border); cursor: pointer;
+  position: relative; transition: transform .1s;
+  flex-shrink: 0;
+}
+.swatch:hover { transform: scale(1.08); }
+.swatch-tooltip {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  background: #000; color: #fff; font-size: 11px; font-family: var(--mono);
+  padding: 3px 7px; border-radius: 4px; white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: opacity .1s;
+}
+.swatch:hover .swatch-tooltip { opacity: 1; }
+.swatch.copied-swatch::after {
+  content: '✓'; position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: #fff; background: rgba(0,0,0,.35); border-radius: 8px;
+}
+
+/* Ad slot */
+#ad-slot { margin-top: 24px; min-height: 90px; text-align: center; }
+
+/* Responsive tweaks */
+@media (max-width: 600px) {
+  .value-row { grid-template-columns: 48px 1fr auto; }
+  .multi-input input { width: 48px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Privacy Banner -->
+<div id="privacy-banner">
+  <span>🔒 No data sent to server — everything runs in your browser</span>
+  <button id="banner-close" aria-label="Close banner">×</button>
+</div>
+
+<header>
+  <h1>CSS Color Converter</h1>
+  <p>HEX · RGB · HSL · HSV · CMYK · WCAG Contrast · Color Palettes</p>
+</header>
+
+<main class="container">
+
+  <!-- Picker + Preview -->
+  <div class="card">
+    <h2>Color Input</h2>
+    <div class="picker-row">
+      <div class="picker-section">
+        <label for="color-picker-input">Color Picker</label>
+        <input type="color" id="color-picker-input" value="#8b5cf6">
+        <label for="named-color-input" style="margin-top:14px">CSS Named Color</label>
+        <input type="text" id="named-color-input" placeholder="e.g. coral, dodgerblue…" autocomplete="off" spellcheck="false">
+        <div id="named-color-error"></div>
+      </div>
+      <div class="preview-section">
+        <div id="color-preview"></div>
+        <div id="named-color-label"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Color Values -->
+  <div class="card">
+    <h2>Color Values</h2>
+
+    <div class="value-row">
+      <span class="value-label">HEX</span>
+      <input class="value-input" type="text" id="hex-input" value="#8B5CF6" spellcheck="false">
+      <button class="copy-btn" data-copy="hex-input">Copy</button>
+    </div>
+    <div id="hex-error" class="field-error"></div>
+
+    <div class="value-row">
+      <span class="value-label">RGB</span>
+      <input class="value-input" type="text" id="rgb-input" value="rgb(139, 92, 246)" spellcheck="false">
+      <button class="copy-btn" data-copy="rgb-input">Copy</button>
+    </div>
+    <div id="rgb-error" class="field-error"></div>
+
+    <div class="value-row">
+      <span class="value-label">HSL</span>
+      <input class="value-input" type="text" id="hsl-input" value="hsl(263, 90%, 66%)" spellcheck="false">
+      <button class="copy-btn" data-copy="hsl-input">Copy</button>
+    </div>
+    <div id="hsl-error" class="field-error"></div>
+
+    <div class="value-row" style="align-items:flex-start">
+      <span class="value-label" style="padding-top:8px">HSV</span>
+      <div>
+        <div class="multi-input-group" id="hsv-inputs">
+          <div class="sub-input-wrap">
+            <input type="number" id="hsv-h" min="0" max="360" value="263">
+            <label for="hsv-h">H°</label>
+          </div>
+          <div class="sub-input-wrap">
+            <input type="number" id="hsv-s" min="0" max="100" value="63">
+            <label for="hsv-s">S%</label>
+          </div>
+          <div class="sub-input-wrap">
+            <input type="number" id="hsv-v" min="0" max="100" value="96">
+            <label for="hsv-v">V%</label>
+          </div>
+        </div>
+        <div id="hsv-error" class="field-error"></div>
+      </div>
+      <button class="copy-btn" id="copy-hsv">Copy</button>
+    </div>
+
+    <div class="value-row" style="align-items:flex-start">
+      <span class="value-label" style="padding-top:8px">CMYK</span>
+      <div>
+        <div class="multi-input-group" id="cmyk-inputs">
+          <div class="sub-input-wrap">
+            <input type="number" id="cmyk-c" min="0" max="100" value="43">
+            <label for="cmyk-c">C%</label>
+          </div>
+          <div class="sub-input-wrap">
+            <input type="number" id="cmyk-m" min="0" max="100" value="63">
+            <label for="cmyk-m">M%</label>
+          </div>
+          <div class="sub-input-wrap">
+            <input type="number" id="cmyk-y" min="0" max="100" value="0">
+            <label for="cmyk-y">Y%</label>
+          </div>
+          <div class="sub-input-wrap">
+            <input type="number" id="cmyk-k" min="0" max="100" value="4">
+            <label for="cmyk-k">K%</label>
+          </div>
+        </div>
+        <div id="cmyk-error" class="field-error"></div>
+      </div>
+      <button class="copy-btn" id="copy-cmyk">Copy</button>
+    </div>
+  </div>
+
+  <!-- WCAG Contrast Checker -->
+  <div class="card">
+    <h2>WCAG 2.1 Contrast Checker</h2>
+    <div class="wcag-grid">
+      <div class="wcag-picker-block">
+        <label>Foreground Color</label>
+        <div class="wcag-picker-wrap">
+          <input type="color" id="wcag-fg" value="#ffffff">
+          <div class="wcag-color-dot" id="wcag-fg-dot" style="background:#fff"></div>
+          <span class="wcag-hex" id="wcag-fg-hex">#FFFFFF</span>
+        </div>
+      </div>
+      <div class="wcag-picker-block">
+        <label>Background Color</label>
+        <div class="wcag-picker-wrap">
+          <input type="color" id="wcag-bg" value="#0f1117">
+          <div class="wcag-color-dot" id="wcag-bg-dot" style="background:#0f1117"></div>
+          <span class="wcag-hex" id="wcag-bg-hex">#0F1117</span>
+        </div>
+      </div>
+    </div>
+    <div id="contrast-ratio-display">—</div>
+    <div class="wcag-badges">
+      <span class="badge" id="badge-aa-normal">AA Normal</span>
+      <span class="badge" id="badge-aa-large">AA Large</span>
+      <span class="badge" id="badge-aaa-normal">AAA Normal</span>
+      <span class="badge" id="badge-aaa-large">AAA Large</span>
+    </div>
+  </div>
+
+  <!-- Color Palettes -->
+  <div class="card">
+    <h2>Color Palettes</h2>
+    <div class="palette-row">
+      <div class="palette-label">Complementary</div>
+      <div class="swatches" id="palette-complementary"></div>
+    </div>
+    <div class="palette-row">
+      <div class="palette-label">Analogous</div>
+      <div class="swatches" id="palette-analogous"></div>
+    </div>
+    <div class="palette-row">
+      <div class="palette-label">Triadic</div>
+      <div class="swatches" id="palette-triadic"></div>
+    </div>
+    <div class="palette-row">
+      <div class="palette-label">Tetradic</div>
+      <div class="swatches" id="palette-tetradic"></div>
+    </div>
+  </div>
+
+  <!-- Ad Slot -->
+  <div id="ad-slot">
+    <div data-ea-publisher="devnestio" data-ea-type="image"></div>
+  </div>
+
+</main>
+
+<script>
+// ─── CSS Named Colors (147) ───────────────────────────────────────────────────
+const NAMED_COLORS = {
+  aliceblue:'#F0F8FF',antiquewhite:'#FAEBD7',aqua:'#00FFFF',aquamarine:'#7FFFD4',
+  azure:'#F0FFFF',beige:'#F5F5DC',bisque:'#FFE4C4',black:'#000000',
+  blanchedalmond:'#FFEBCD',blue:'#0000FF',blueviolet:'#8A2BE2',brown:'#A52A2A',
+  burlywood:'#DEB887',cadetblue:'#5F9EA0',chartreuse:'#7FFF00',chocolate:'#D2691E',
+  coral:'#FF7F50',cornflowerblue:'#6495ED',cornsilk:'#FFF8DC',crimson:'#DC143C',
+  cyan:'#00FFFF',darkblue:'#00008B',darkcyan:'#008B8B',darkgoldenrod:'#B8860B',
+  darkgray:'#A9A9A9',darkgreen:'#006400',darkgrey:'#A9A9A9',darkkhaki:'#BDB76B',
+  darkmagenta:'#8B008B',darkolivegreen:'#556B2F',darkorange:'#FF8C00',
+  darkorchid:'#9932CC',darkred:'#8B0000',darksalmon:'#E9967A',darkseagreen:'#8FBC8F',
+  darkslateblue:'#483D8B',darkslategray:'#2F4F4F',darkslategrey:'#2F4F4F',
+  darkturquoise:'#00CED1',darkviolet:'#9400D3',deeppink:'#FF1493',
+  deepskyblue:'#00BFFF',dimgray:'#696969',dimgrey:'#696969',dodgerblue:'#1E90FF',
+  firebrick:'#B22222',floralwhite:'#FFFAF0',forestgreen:'#228B22',fuchsia:'#FF00FF',
+  gainsboro:'#DCDCDC',ghostwhite:'#F8F8FF',gold:'#FFD700',goldenrod:'#DAA520',
+  gray:'#808080',green:'#008000',greenyellow:'#ADFF2F',grey:'#808080',
+  honeydew:'#F0FFF0',hotpink:'#FF69B4',indianred:'#CD5C5C',indigo:'#4B0082',
+  ivory:'#FFFFF0',khaki:'#F0E68C',lavender:'#E6E6FA',lavenderblush:'#FFF0F5',
+  lawngreen:'#7CFC00',lemonchiffon:'#FFFACD',lightblue:'#ADD8E6',lightcoral:'#F08080',
+  lightcyan:'#E0FFFF',lightgoldenrodyellow:'#FAFAD2',lightgray:'#D3D3D3',
+  lightgreen:'#90EE90',lightgrey:'#D3D3D3',lightpink:'#FFB6C1',lightsalmon:'#FFA07A',
+  lightseagreen:'#20B2AA',lightskyblue:'#87CEFA',lightslategray:'#778899',
+  lightslategrey:'#778899',lightsteelblue:'#B0C4DE',lightyellow:'#FFFFE0',
+  lime:'#00FF00',limegreen:'#32CD32',linen:'#FAF0E6',magenta:'#FF00FF',
+  maroon:'#800000',mediumaquamarine:'#66CDAA',mediumblue:'#0000CD',
+  mediumorchid:'#BA55D3',mediumpurple:'#9370DB',mediumseagreen:'#3CB371',
+  mediumslateblue:'#7B68EE',mediumspringgreen:'#00FA9A',mediumturquoise:'#48D1CC',
+  mediumvioletred:'#C71585',midnightblue:'#191970',mintcream:'#F5FFFA',
+  mistyrose:'#FFE4E1',moccasin:'#FFE4B5',navajowhite:'#FFDEAD',navy:'#000080',
+  oldlace:'#FDF5E6',olive:'#808000',olivedrab:'#6B8E23',orange:'#FFA500',
+  orangered:'#FF4500',orchid:'#DA70D6',palegoldenrod:'#EEE8AA',palegreen:'#98FB98',
+  paleturquoise:'#AFEEEE',palevioletred:'#DB7093',papayawhip:'#FFEFD5',
+  peachpuff:'#FFDAB9',peru:'#CD853F',pink:'#FFC0CB',plum:'#DDA0DD',
+  powderblue:'#B0E0E6',purple:'#800080',rebeccapurple:'#663399',red:'#FF0000',
+  rosybrown:'#BC8F8F',royalblue:'#4169E1',saddlebrown:'#8B4513',salmon:'#FA8072',
+  sandybrown:'#F4A460',seagreen:'#2E8B57',seashell:'#FFF5EE',sienna:'#A0522D',
+  silver:'#C0C0C0',skyblue:'#87CEEB',slateblue:'#6A5ACD',slategray:'#708090',
+  slategrey:'#708090',snow:'#FFFAFA',springgreen:'#00FF7F',steelblue:'#4682B4',
+  tan:'#D2B48C',teal:'#008080',thistle:'#D8BFD8',tomato:'#FF6347',
+  turquoise:'#40E0D0',violet:'#EE82EE',wheat:'#F5DEB3',white:'#FFFFFF',
+  whitesmoke:'#F5F5F5',yellow:'#FFFF00',yellowgreen:'#9ACD32'
+};
+
+// Reverse map: uppercase hex → name
+const HEX_TO_NAME = {};
+for (const [name, hex] of Object.entries(NAMED_COLORS)) {
+  const key = hex.toUpperCase();
+  if (!HEX_TO_NAME[key]) HEX_TO_NAME[key] = name;
+}
+
+// ─── Color Conversion Functions ───────────────────────────────────────────────
+
+function hexToRgb(hex) {
+  const full = hex.replace(/^#([a-f\d])([a-f\d])([a-f\d])$/i,
+    (_, r, g, b) => '#' + r + r + g + g + b + b);
+  const result = /^#([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})?$/i.exec(full);
+  if (!result) return null;
+  return {
+    r: parseInt(result[1], 16),
+    g: parseInt(result[2], 16),
+    b: parseInt(result[3], 16),
+    a: result[4] ? Math.round(parseInt(result[4], 16) / 255 * 100) / 100 : 1
+  };
+}
+
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0').toUpperCase()).join('');
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) { h = s = 0; }
+  else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
+function hslToRgb(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return {
+    r: Math.round(f(0) * 255),
+    g: Math.round(f(8) * 255),
+    b: Math.round(f(4) * 255)
+  };
+}
+
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h;
+  const s = max === 0 ? 0 : d / max;
+  const v = max;
+  if (max === min) { h = 0; }
+  else {
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return { h: Math.round(h * 360), s: Math.round(s * 100), v: Math.round(v * 100) };
+}
+
+function hsvToRgb(h, s, v) {
+  s /= 100; v /= 100;
+  const i = Math.floor(h / 60) % 6;
+  const f = h / 60 - Math.floor(h / 60);
+  const p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  let r, g, b;
+  switch (i) {
+    case 0: r=v; g=t; b=p; break; case 1: r=q; g=v; b=p; break;
+    case 2: r=p; g=v; b=t; break; case 3: r=p; g=q; b=v; break;
+    case 4: r=t; g=p; b=v; break; case 5: r=v; g=p; b=q; break;
+  }
+  return { r: Math.round(r*255), g: Math.round(g*255), b: Math.round(b*255) };
+}
+
+function rgbToCmyk(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const k = 1 - Math.max(r, g, b);
+  if (k === 1) return { c: 0, m: 0, y: 0, k: 100 };
+  return {
+    c: Math.round((1 - r - k) / (1 - k) * 100),
+    m: Math.round((1 - g - k) / (1 - k) * 100),
+    y: Math.round((1 - b - k) / (1 - k) * 100),
+    k: Math.round(k * 100)
+  };
+}
+
+function cmykToRgb(c, m, y, k) {
+  c /= 100; m /= 100; y /= 100; k /= 100;
+  return {
+    r: Math.round(255 * (1 - c) * (1 - k)),
+    g: Math.round(255 * (1 - m) * (1 - k)),
+    b: Math.round(255 * (1 - y) * (1 - k))
+  };
+}
+
+// ─── WCAG ────────────────────────────────────────────────────────────────────
+
+function relativeLuminance(r, g, b) {
+  const toLinear = c => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function contrastRatio(l1, l2) {
+  const lighter = Math.max(l1, l2), darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+// ─── Palette ──────────────────────────────────────────────────────────────────
+
+function paletteHue(h, offset) {
+  return ((h + offset) % 360 + 360) % 360;
+}
+
+function buildPalette(h, s, l, offsets) {
+  return offsets.map(off => {
+    const nh = paletteHue(h, off);
+    const { r, g, b } = hslToRgb(nh, s, l);
+    return rgbToHex(r, g, b);
+  });
+}
+
+// ─── State ────────────────────────────────────────────────────────────────────
+
+let currentRgb = { r: 139, g: 92, b: 246 };
+let activeField = null;
+
+// ─── DOM Refs ─────────────────────────────────────────────────────────────────
+
+const $ = id => document.getElementById(id);
+const colorPicker = $('color-picker-input');
+const namedInput  = $('named-color-input');
+const namedError  = $('named-color-error');
+const namedLabel  = $('named-color-label');
+const preview     = $('color-preview');
+
+const hexInput  = $('hex-input');
+const rgbInput  = $('rgb-input');
+const hslInput  = $('hsl-input');
+const hsvH = $('hsv-h'), hsvS = $('hsv-s'), hsvV = $('hsv-v');
+const cmykC = $('cmyk-c'), cmykM = $('cmyk-m'), cmykY = $('cmyk-y'), cmykK = $('cmyk-k');
+
+// ─── Update UI from currentRgb ────────────────────────────────────────────────
+
+function updateAll(skipField) {
+  const { r, g, b } = currentRgb;
+  const hex = rgbToHex(r, g, b);
+  const hsl = rgbToHsl(r, g, b);
+  const hsv = rgbToHsv(r, g, b);
+  const cmyk = rgbToCmyk(r, g, b);
+
+  preview.style.background = hex;
+  colorPicker.value = hex.toLowerCase();
+
+  const nameMatch = HEX_TO_NAME[hex.toUpperCase()];
+  namedLabel.textContent = nameMatch ? `Named: ${nameMatch}` : '';
+
+  if (skipField !== 'hex') { hexInput.value = hex; hexInput.classList.remove('error'); $('hex-error').textContent = ''; }
+  if (skipField !== 'rgb') { rgbInput.value = `rgb(${r}, ${g}, ${b})`; rgbInput.classList.remove('error'); $('rgb-error').textContent = ''; }
+  if (skipField !== 'hsl') { hslInput.value = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`; hslInput.classList.remove('error'); $('hsl-error').textContent = ''; }
+  if (skipField !== 'hsv') {
+    hsvH.value = hsv.h; hsvS.value = hsv.s; hsvV.value = hsv.v;
+    $('hsv-error').textContent = '';
+  }
+  if (skipField !== 'cmyk') {
+    cmykC.value = cmyk.c; cmykM.value = cmyk.m; cmykY.value = cmyk.y; cmykK.value = cmyk.k;
+    $('cmyk-error').textContent = '';
+  }
+
+  updatePalettes(hsl.h, hsl.s, hsl.l);
+  updateWcagIfLinked();
+}
+
+// ─── Parse helpers ────────────────────────────────────────────────────────────
+
+function parseHex(val) {
+  val = val.trim();
+  if (/^#?[0-9a-f]{3}([0-9a-f]{3})?([0-9a-f]{2})?$/i.test(val)) {
+    const v = val.startsWith('#') ? val : '#' + val;
+    return hexToRgb(v);
+  }
+  return null;
+}
+
+function parseRgb(val) {
+  const m = val.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (!m) return null;
+  const r = parseInt(m[1]), g = parseInt(m[2]), b = parseInt(m[3]);
+  if ([r,g,b].some(v => v < 0 || v > 255)) return null;
+  return { r, g, b };
+}
+
+function parseHsl(val) {
+  const m = val.match(/hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%?\s*,\s*([\d.]+)%?/i);
+  if (!m) return null;
+  const h = parseFloat(m[1]), s = parseFloat(m[2]), l = parseFloat(m[3]);
+  if (h < 0 || h > 360) return { error: 'Hue must be between 0 and 360.' };
+  if (s < 0 || s > 100 || l < 0 || l > 100) return null;
+  return hslToRgb(h, s, l);
+}
+
+// ─── Field event handlers ─────────────────────────────────────────────────────
+
+colorPicker.addEventListener('input', () => {
+  const rgb = hexToRgb(colorPicker.value);
+  if (rgb) { currentRgb = rgb; updateAll(null); }
+});
+
+hexInput.addEventListener('input', () => {
+  try {
+    const val = hexInput.value.trim();
+    if (!val) { $('hex-error').textContent = ''; return; }
+    const rgb = parseHex(val);
+    if (!rgb) { hexInput.classList.add('error'); $('hex-error').textContent = 'Invalid HEX color.'; return; }
+    currentRgb = rgb; updateAll('hex');
+  } catch(e) {}
+});
+
+rgbInput.addEventListener('input', () => {
+  try {
+    const val = rgbInput.value.trim();
+    if (!val) { $('rgb-error').textContent = ''; return; }
+    const rgb = parseRgb(val);
+    if (!rgb) { rgbInput.classList.add('error'); $('rgb-error').textContent = 'Invalid RGB value. R/G/B must be 0–255.'; return; }
+    currentRgb = rgb; updateAll('rgb');
+  } catch(e) {}
+});
+
+hslInput.addEventListener('input', () => {
+  try {
+    const val = hslInput.value.trim();
+    if (!val) { $('hsl-error').textContent = ''; return; }
+    const result = parseHsl(val);
+    if (!result) { hslInput.classList.add('error'); $('hsl-error').textContent = 'Invalid HSL value.'; return; }
+    if (result.error) { hslInput.classList.add('error'); $('hsl-error').textContent = result.error; return; }
+    currentRgb = result; updateAll('hsl');
+  } catch(e) {}
+});
+
+function onHsvChange() {
+  try {
+    const h = parseInt(hsvH.value), s = parseInt(hsvS.value), v = parseInt(hsvV.value);
+    if ([h,s,v].some(isNaN)) return;
+    if (h < 0 || h > 360) { $('hsv-error').textContent = 'H must be 0–360.'; return; }
+    if (s < 0 || s > 100 || v < 0 || v > 100) { $('hsv-error').textContent = 'S and V must be 0–100.'; return; }
+    $('hsv-error').textContent = '';
+    currentRgb = hsvToRgb(h, s, v); updateAll('hsv');
+  } catch(e) {}
+}
+[hsvH, hsvS, hsvV].forEach(el => el.addEventListener('input', onHsvChange));
+
+function onCmykChange() {
+  try {
+    const c = parseInt(cmykC.value), m = parseInt(cmykM.value),
+          y = parseInt(cmykY.value), k = parseInt(cmykK.value);
+    if ([c,m,y,k].some(isNaN)) return;
+    if ([c,m,y,k].some(v => v < 0 || v > 100)) { $('cmyk-error').textContent = 'CMYK values must be 0–100.'; return; }
+    $('cmyk-error').textContent = '';
+    currentRgb = cmykToRgb(c, m, y, k); updateAll('cmyk');
+  } catch(e) {}
+}
+[cmykC, cmykM, cmykY, cmykK].forEach(el => el.addEventListener('input', onCmykChange));
+
+namedInput.addEventListener('keydown', e => { if (e.key === 'Enter') resolveNamedColor(); });
+namedInput.addEventListener('change', resolveNamedColor);
+
+function resolveNamedColor() {
+  try {
+    const val = namedInput.value.trim().toLowerCase();
+    if (!val) { namedError.textContent = ''; return; }
+    const hex = NAMED_COLORS[val];
+    if (!hex) { namedError.textContent = 'Unknown CSS color name.'; return; }
+    namedError.textContent = '';
+    const rgb = hexToRgb(hex);
+    if (rgb) { currentRgb = rgb; updateAll(null); namedInput.value = ''; }
+  } catch(e) {}
+}
+
+// ─── Copy buttons ─────────────────────────────────────────────────────────────
+
+function flashCopy(btn) {
+  btn.textContent = 'Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+}
+
+document.querySelectorAll('.copy-btn[data-copy]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    try {
+      const val = $(btn.dataset.copy).value;
+      navigator.clipboard.writeText(val).catch(() => {});
+      flashCopy(btn);
+    } catch(e) {}
+  });
+});
+
+$('copy-hsv').addEventListener('click', () => {
+  try {
+    const txt = `hsv(${hsvH.value}, ${hsvS.value}%, ${hsvV.value}%)`;
+    navigator.clipboard.writeText(txt).catch(() => {});
+    flashCopy($('copy-hsv'));
+  } catch(e) {}
+});
+
+$('copy-cmyk').addEventListener('click', () => {
+  try {
+    const txt = `cmyk(${cmykC.value}%, ${cmykM.value}%, ${cmykY.value}%, ${cmykK.value}%)`;
+    navigator.clipboard.writeText(txt).catch(() => {});
+    flashCopy($('copy-cmyk'));
+  } catch(e) {}
+});
+
+// ─── WCAG Contrast ────────────────────────────────────────────────────────────
+
+let wcagLinked = false;
+
+function updateWcag() {
+  try {
+    const fgHex = $('wcag-fg').value;
+    const bgHex = $('wcag-bg').value;
+    const fg = hexToRgb(fgHex), bg = hexToRgb(bgHex);
+    if (!fg || !bg) return;
+
+    $('wcag-fg-dot').style.background = fgHex;
+    $('wcag-bg-dot').style.background = bgHex;
+    $('wcag-fg-hex').textContent = fgHex.toUpperCase();
+    $('wcag-bg-hex').textContent = bgHex.toUpperCase();
+
+    const lFg = relativeLuminance(fg.r, fg.g, fg.b);
+    const lBg = relativeLuminance(bg.r, bg.g, bg.b);
+    const ratio = contrastRatio(lFg, lBg);
+
+    $('contrast-ratio-display').textContent = ratio.toFixed(2) + ':1';
+
+    const setBadge = (id, pass) => {
+      const el = $(id);
+      el.classList.toggle('pass', pass);
+      el.classList.toggle('fail', !pass);
+      el.textContent = el.textContent.replace(/ [✓✗]$/, '') + (pass ? ' ✓' : ' ✗');
+    };
+
+    setBadge('badge-aa-normal',  ratio >= 4.5);
+    setBadge('badge-aa-large',   ratio >= 3.0);
+    setBadge('badge-aaa-normal', ratio >= 7.0);
+    setBadge('badge-aaa-large',  ratio >= 4.5);
+  } catch(e) {}
+}
+
+function updateWcagIfLinked() { /* called on color change; no auto-link in this version */ }
+
+$('wcag-fg').addEventListener('input', updateWcag);
+$('wcag-bg').addEventListener('input', updateWcag);
+
+// ─── Palettes ─────────────────────────────────────────────────────────────────
+
+function updatePalettes(h, s, l) {
+  const configs = [
+    { id: 'palette-complementary', offsets: [0, 180] },
+    { id: 'palette-analogous',     offsets: [-30, 0, 30] },
+    { id: 'palette-triadic',       offsets: [0, 120, 240] },
+    { id: 'palette-tetradic',      offsets: [0, 90, 180, 270] },
+  ];
+  for (const { id, offsets } of configs) {
+    const hexes = buildPalette(h, s, l, offsets);
+    const container = $(id);
+    container.innerHTML = '';
+    hexes.forEach(hex => {
+      const sw = document.createElement('div');
+      sw.className = 'swatch';
+      sw.style.background = hex;
+      sw.title = hex;
+      const tip = document.createElement('span');
+      tip.className = 'swatch-tooltip';
+      tip.textContent = hex;
+      sw.appendChild(tip);
+      sw.addEventListener('click', () => {
+        try {
+          navigator.clipboard.writeText(hex).catch(() => {});
+          sw.classList.add('copied-swatch');
+          setTimeout(() => sw.classList.remove('copied-swatch'), 1000);
+        } catch(e) {}
+      });
+      container.appendChild(sw);
+    });
+  }
+}
+
+// ─── Privacy Banner ───────────────────────────────────────────────────────────
+
+(function() {
+  try {
+    if (localStorage.getItem('privacy-banner-closed')) {
+      $('privacy-banner').style.display = 'none';
+    }
+  } catch(e) {}
+})();
+
+$('banner-close').addEventListener('click', () => {
+  $('privacy-banner').style.display = 'none';
+  try { localStorage.setItem('privacy-banner-closed', '1'); } catch(e) {}
+});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+
+updateAll(null);
+updateWcag();
+</script>
+</body>
+</html>
